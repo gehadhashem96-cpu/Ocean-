@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Oceanfront House</title>
+<style>body{margin:0;overflow:hidden;background:#87ceeb}</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf6d9b0);
+scene.fog = new THREE.Fog(0xf6d9b0, 60, 220);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 500);
+camera.position.set(22, 10, 26);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 3, 0);
+controls.maxPolarAngle = Math.PI/2 - 0.02;
+
+// Lighting: warm golden-hour sun
+scene.add(new THREE.HemisphereLight(0xffe7c2, 0x9ad0e0, 0.7));
+const sun = new THREE.DirectionalLight(0xffc98a, 2.2);
+sun.position.set(-30, 25, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const s = 40;
+Object.assign(sun.shadow.camera, {left:-s, right:s, top:s, bottom:-s, near:1, far:120});
+scene.add(sun);
+
+// Materials
+const M = {
+  sand: new THREE.MeshStandardMaterial({color:0xecd9ad, roughness:1}),
+  water: new THREE.MeshStandardMaterial({color:0x2a9db5, roughness:0.15, metalness:0.3, transparent:true, opacity:0.9}),
+  wall: new THREE.MeshStandardMaterial({color:0xf5ede0, roughness:0.8}),
+  wood: new THREE.MeshStandardMaterial({color:0x8a5a35, roughness:0.7}),
+  darkWood: new THREE.MeshStandardMaterial({color:0x5a3a22, roughness:0.6}),
+  bamboo: new THREE.MeshStandardMaterial({color:0xc9a85c, roughness:0.6}),
+  glass: new THREE.MeshStandardMaterial({color:0xbfe6f0, roughness:0.05, metalness:0.5, transparent:true, opacity:0.45}),
+  trunk: new THREE.MeshStandardMaterial({color:0x7a5a3a, roughness:1}),
+  leaf: new THREE.MeshStandardMaterial({color:0x2f7d3a, roughness:0.8, side:THREE.DoubleSide}),
+  pool: new THREE.MeshStandardMaterial({color:0x5fd3e6, roughness:0.1, metalness:0.2}),
+  lamp: new THREE.MeshStandardMaterial({color:0xffe2a0, emissive:0xffb347, emissiveIntensity:1.5})
+};
+
+function box(w,h,d,mat,x,y,z){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z);
+  m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); return m;
+}
+
+// Ground: sand and ocean
+const sand = new THREE.Mesh(new THREE.PlaneGeometry(120,70), M.sand);
+sand.rotation.x = -Math.PI/2; sand.position.set(0,0,-5); sand.receiveShadow = true; scene.add(sand);
+const ocean = new THREE.Mesh(new THREE.PlaneGeometry(400,200,60,60), M.water);
+ocean.rotation.x = -Math.PI/2; ocean.position.set(0,-0.05,-135); scene.add(ocean);
+
+// Foundation and wooden deck
+box(18,0.6,12,M.darkWood,0,0.3,0);
+box(22,0.25,8,M.wood,0,0.45,-9);
+
+// Main house body (ground floor)
+box(16,4,9,M.wall,0,2.6,0);
+// Glass wall facing the ocean
+box(12,3.4,0.15,M.glass,0,2.5,-4.5);
+// Bamboo columns along the front
+for(let i=-3;i<=3;i++){
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,4.2,10), M.bamboo);
+  c.position.set(i*2.2,2.7,-4.9); c.castShadow = true; scene.add(c);
+}
+// Upper floor, slightly smaller, with wood cladding
+box(12,3.4,8,M.wall,-1,6.3,0);
+box(12.2,0.3,8.2,M.darkWood,-1,8.15,0);
+box(8,3,0.15,M.glass,-1,6.2,-4.05);
+// Wood slat screen on upper floor
+for(let i=0;i<14;i++) box(0.12,3.2,0.2,M.wood,-6.5+i*0.4,6.2,-4.2);
+
+// Roofs: wide overhangs, wood and bamboo
+box(19,0.35,12.5,M.darkWood,0,4.75,0);
+box(20,0.3,10,M.wood,-1,8.5,0);
+// Bamboo pergola over the deck
+for(let i=0;i<9;i++) box(0.12,0.12,6,M.bamboo,-9+i*2.25,4.3,-8.5);
+for(let i=0;i<3;i++) box(20,0.15,0.15,M.wood,0,4.2,-6+i*-2.5);
+// Deck pillars
+for(const x of [-10,-3.3,3.3,10]) box(0.3,3.8,0.3,M.darkWood,x,2.35,-12.2);
+
+// Door and warm interior glow
+box(1.6,3,0.1,M.darkWood,6.2,2.1,-4.55);
+const glow = new THREE.PointLight(0xffb866, 18, 25);
+glow.position.set(0,3,-2); scene.add(glow);
+const glow2 = new THREE.PointLight(0xffb866, 12, 20);
+glow2.position.set(-1,6.5,-1); scene.add(glow2);
+
+// Infinity pool beside the house
+box(10,0.4,5,M.wall,14,0.2,-9);
+box(9,0.1,4,M.pool,14,0.42,-9);
+
+// Loungers on deck
+for(const x of [-6,-3,0]){
+  box(1,0.3,2.2,M.bamboo,x,0.75,-9);
+  box(1,0.9,0.2,M.bamboo,x,1.1,-7.9).rotation.x = -0.5;
+}
+
+// Palm trees
+function palm(x,z,h){
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.4,h,10), M.trunk);
+  trunk.position.y = h/2; trunk.castShadow = true; g.add(trunk);
+  for(let i=0;i<9;i++){
+    const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.9,4.5,1,4), M.leaf);
+    const a = i/9*Math.PI*2;
+    leaf.position.set(Math.cos(a)*1.6, h+0.2, Math.sin(a)*1.6);
+    leaf.rotation.set(Math.PI/2.6, 0, 0);
+    leaf.rotation.order = 'YXZ';
+    leaf.rotation.y = -a + Math.PI/2;
+    leaf.castShadow = true; g.add(leaf);
+  }
+  g.position.set(x,0,z);
+  g.rotation.z = (Math.random()-0.5)*0.15;
+  scene.add(g);
+}
+palm(-14,-14,9); palm(-18,-6,10); palm(12,-17,8); palm(20,-3,9.5);
+palm(-12,8,8.5); palm(15,9,9); palm(24,-14,8);
+
+// Garden lamps
+for(const x of [-10,-5,5,10]){
+  const l = new THREE.Mesh(new THREE.SphereGeometry(0.2,12,12), M.lamp);
+  l.position.set(x,0.9,-14); scene.add(l);
+}
+
+// Animate gentle ocean waves
+const pos = ocean.geometry.attributes.position;
+const base = pos.array.slice();
+function animate(t){
+  requestAnimationFrame(animate);
+  for(let i=0;i<pos.count;i++){
+    const x = base[i*3], y = base[i*3+1];
+    pos.array[i*3+2] = Math.sin(x*0.08 + t*0.001)*0.5 + Math.cos(y*0.1 + t*0.0013)*0.4;
+  }
+  pos.needsUpdate = true;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate(0);
+
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
